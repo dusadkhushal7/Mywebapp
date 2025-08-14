@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Website → APK</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 650px; margin: 40px auto; }
+    h1 { margin-bottom: 8px; }
+    input, button { padding: 10px; font-size: 16px; }
+    input { width: 100%; margin: 10px 0; }
+    button { cursor: pointer; }
+    .log { margin-top: 16px; background: #f6f7f9; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Website → APK</h1>
+  <p>Enter a URL (e.g., https://example.com). The server will build an APK that opens this site.</p>
+
+  <input id="url" type="url" placeholder="https://example.com" required />
+  <button id="go">Generate APK</button>
+
+  <div class="log" id="log">Status: idle</div>
+
+  <script>
+    const go = document.getElementById('go');
+    const log = document.getElementById('log');
+
+    go.onclick = async () => {
+      const websiteUrl = document.getElementById('url').value.trim();
+      if (!websiteUrl) { alert('Enter a URL'); return; }
+      log.textContent = 'Building… this can take ~30–90 seconds the first time.';
+
+      try {
+        const resp = await fetch('/generate-apk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: websiteUrl, flavor: 'debug' }) // or 'release'
+        });
+
+        const data = await resp.json();
+        if (!resp.ok || !data.success) {
+          log.textContent = 'Build failed:\n' + (data.error || JSON.stringify(data));
+          return;
+        }
+        log.innerHTML = `✅ APK ready:<br><a href="${data.apkUrl}" download>Download APK</a>`;
+      } catch (e) {
+        log.textContent = 'Request failed: ' + e;
+      }
+    };
+  </script>
+</body>
+</html>
